@@ -96,14 +96,16 @@ const PLANS = [
   { name: 'Сеть', price: 'от 70 000 ₽', beam: false, items: ['Все каналы + сайт', 'Интеграция с CRM', 'Несколько филиалов', 'Аналитика и отчёты'] },
 ];
 
-function Plan({ p }) {
+const TG = 'Femboyak228';
+
+function Plan({ p, onPick }) {
   const card = (
     <div className={`plan ${p.beam ? 'hot' : ''}`}>
       {p.beam && <div className="plan-tag">Популярный</div>}
       <div className="plan-name">{p.name}</div>
       <div className="plan-price">{p.price}</div>
       <ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul>
-      <a href="#contact" className="plan-btn">Выбрать</a>
+      <a href="#contact" className="plan-btn" onClick={() => onPick(p.name)}>Выбрать</a>
     </div>
   );
   return p.beam ? (
@@ -113,6 +115,17 @@ function Plan({ p }) {
 
 export default function App() {
   const [sent, setSent] = useState(false);
+  const [plan, setPlan] = useState('Бизнес');
+  const [copied, setCopied] = useState(false);
+  const [form, setForm] = useState({ name: '', business: '', channels: 'Telegram', task: '' });
+  const upd = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const text = `Здравствуйте! Хочу заказать ИИ-бота.\nИмя: ${form.name}\nБизнес: ${form.business}\nТариф: ${plan}\nКаналы: ${form.channels}\nЗадача: ${form.task || '—'}`;
+  const submit = async (e) => {
+    e.preventDefault();
+    try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); }
+    window.open(`https://t.me/${TG}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    setSent(true);
+  };
   return (
     <>
       <header className="nav">
@@ -186,7 +199,7 @@ export default function App() {
       <section id="price" className="section">
         <h2>Стоимость запуска</h2>
         <p className="sub">Разовая оплата за разработку. Предоплата 10%, остальное — после запуска.</p>
-        <div className="plans">{PLANS.map((p) => <Plan key={p.name} p={p} />)}</div>
+        <div className="plans">{PLANS.map((p) => <Plan key={p.name} p={p} onPick={setPlan} />)}</div>
       </section>
 
       <section id="contact" className="section contact">
@@ -195,17 +208,37 @@ export default function App() {
             <BotAvatar type="clover" size={72} state={sent ? 'working' : 'default'} color="#a78bfa" />
             {sent ? (
               <>
-                <h2>Спасибо!</h2>
-                <p>Это демо-форма: в реальном проекте заявка сразу уходит в Telegram владельцу.</p>
+                <h2>Открываем Telegram…</h2>
+                <p>Заявка подставлена в чат — осталось нажать «Отправить».{copied ? ' Текст также скопирован: если поле пустое, просто вставьте его.' : ''}</p>
+                <pre className="req">{text}</pre>
+                <div className="contact-actions">
+                  <a className="tg-btn" href={`https://t.me/${TG}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Открыть Telegram ещё раз</a>
+                  <button type="button" className="link-btn" onClick={() => setSent(false)}>Изменить заявку</button>
+                </div>
               </>
             ) : (
               <>
-                <h2>Покажем бота на вашем салоне</h2>
-                <p>Оставьте контакт — соберём демо с вашими услугами и ценами за 1 день.</p>
-                <form onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
-                  <input required placeholder="Имя" />
-                  <input required placeholder="Telegram или телефон" />
-                  <button type="submit">Отправить</button>
+                <h2>Заказать бота для своего бизнеса</h2>
+                <p>Заполните заявку — она откроется в Telegram у разработчика. Ответим в течение часа и соберём демо с вашими услугами.</p>
+                <form onSubmit={submit}>
+                  <input required placeholder="Ваше имя" value={form.name} onChange={upd('name')} />
+                  <input required placeholder="Бизнес: салон, студия, кафе…" value={form.business} onChange={upd('business')} />
+                  <div className="row">
+                    <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+                      {PLANS.map((p) => <option key={p.name} value={p.name}>Тариф: {p.name}</option>)}
+                      <option value="Не знаю, нужна консультация">Нужна консультация</option>
+                    </select>
+                    <select value={form.channels} onChange={upd('channels')}>
+                      <option>Telegram</option>
+                      <option>Instagram</option>
+                      <option>Telegram + Instagram</option>
+                      <option>WhatsApp</option>
+                      <option>Все каналы + сайт</option>
+                    </select>
+                  </div>
+                  <textarea rows={3} placeholder="Что должен делать бот? (необязательно)" value={form.task} onChange={upd('task')} />
+                  <button type="submit">Отправить заявку в Telegram</button>
+                  <a className="direct" href={`https://t.me/${TG}`} target="_blank" rel="noreferrer">или написать напрямую: @{TG}</a>
                 </form>
               </>
             )}
@@ -214,7 +247,7 @@ export default function App() {
       </section>
 
       <footer>
-        Демо-проект для портфолио · дизайн и разработка — Kotik Tortik Tech ·{' '}
+        Дизайн и разработка — Kotik Tortik Tech · <a href={`https://t.me/${TG}`} target="_blank" rel="noreferrer">Telegram</a> ·{' '}
         <a href="https://github.com/121kirillmorti" target="_blank" rel="noreferrer">GitHub</a>
         <div className="credits">UI-эффекты: border-beam, thinking-orbs, bot-avatars, metal-fx (libraries.dev, MIT)</div>
       </footer>
